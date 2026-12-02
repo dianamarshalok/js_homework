@@ -1,3 +1,3 @@
-# Home-work-24
+# Home-work-25
 
-## JavaScript в дії: Обчислення, трансформація та управління даними
+## JavaScript Essentials: DOM Manipulation and Data Storage Techniques
