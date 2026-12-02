@@ -1,3 +1,3 @@
-# Home-work-25
+# Home-work-26
 
-## JavaScript Essentials: DOM Manipulation and Data Storage Techniques
+## JavaScript на практиці: відстеження дій користувача
