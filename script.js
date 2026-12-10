@@ -1,91 +1,197 @@
-console.log('#9. JavaScript homework example file')
+// config
 
-/*
- * #1
- *
- * Задача: Відстежування кліку на кнопку та виведення повідомлення
- * Мета: Розробити функцію, яка призначає обробник події кліку на кнопку з певним ID і виводить у консоль заздалегідь визначене повідомлення при кожному кліку на кнопку.
- *
- * Вимоги:
- * 1. Функція має приймати два параметри:
- *    - buttonId (рядок) - ID кнопки, на яку потрібно встановити обробник події.
- *    - message (рядок) - повідомлення, яке буде виводитись у консоль при кліку на кнопку.
- * 2. Функція має знайти кнопку за допомогою buttonId і призначити їй обробник події кліку.
- * 3. При кліку на кнопку у консоль має виводитись задане message.
- * 4. Функція має бути експортована для подальшого використання і тестування.
- *
- */
+const CONFIG = {
+  min: 0,
+  max: 10000,
+  step: 100,
+  minGap: 500,
+}
 
-function handleButtonClick(buttonId, message) {
-  const button = document.getElementById(buttonId);
-  const handleClick = () => {
-    console.log(message);
+// helpers
+
+function clamp(value, min = CONFIG.min, max = CONFIG.max){
+  return Math.min(Math.max(value, min), max);
+}
+
+function roundToStep(value, step = CONFIG.step, min = CONFIG.min){
+  return Math.round((value - min) / step) * step + min;
+}
+
+function valueToPercent(value, min = CONFIG.min, max = CONFIG.max){
+  return ((value - min) / (max - min)) * 100;
+}
+
+function percentToValue(percent, min = CONFIG.min, max = CONFIG.max){
+  return min + (percent / 100) * (max - min);
+}
+
+// state helpers
+
+function createState(config){
+  return {from: config.min, to: config.max}
+}
+
+function updateState(state, thumb, rawValue, config){
+  const value = roundToStep(rawValue);
+
+  if (thumb === 'from'){
+    const from = clamp(value, config.min, state.to - config.minGap);
+
+    return {...state, from};
   }
-  button.addEventListener('click', handleClick);  
+
+  const to = clamp(value, state.from + config.minGap, config.max);
+    return {...state, to};
 }
 
-// Демонстрація використання функції (припустимо, що HTML містить кнопку з ID 'myButton')
-handleButtonClick('myButton', 'Button clicked!');
+// DOM helpers
 
-/*
- * #2
- *
- * Задача: Розробка функції відстеження позиції курсору миші
- * Мета: Створити функцію trackMousePosition, яка встановлює обробник події для відстеження руху миші по документу та виводить в консоль координати курсору миші (X та Y).
- *
- * Вимоги до реалізації:
- * 1. Функціональність: Функція має відслідковувати рух миші по документу. При кожному русі миші функція має виводити в консоль координати clientX та clientY, які представляють позицію курсору відносно вікна переглядача.
- * 2. Реєстрація обробника події: Функція має використовувати document.addEventListener для реєстрації обробника події mousemove.
- * 3. Вивід даних: При спрацьовуванні події mousemove, функція має виводити рядок у форматі `"Mouse X: [X], Mouse Y: [Y]"`, де `[X]` та `[Y]` - це відповідні координати курсору миші.
- *
- */
-
-function trackMousePosition() {
-  const handleMouseMove = (event) => {
-    const x = event.clientX;
-    const y = event.clientY;
-    console.log(`Mouse X: ${x}, Mouse Y: ${y}`);
-  }
-  document.addEventListener('mousemove', handleMouseMove);
-}
-
-console.log(trackMousePosition(),)
-
-/*
- * #3
- *
- * Задача: Реалізація делегування подій для відстеження кліків на елементах списку
- * Мета: Створити функцію setupEventDelegation, яка дозволить встановити обробник подій на весь список, замість окремих елементів `<li>`. Функція повинна відстежувати кліки на елементах <li> у межах заданого списку і логувати текст "Item clicked: [Текст Елемента]", де "[Текст Елемента]" - це текст клікнутого елемента `<li>`, в консоль.
- *
- * Вимоги до реалізації:
- * 1. Вибір елемента списку: Функція повинна приймати селектор CSS як аргумент, що вказує на елемент списку `<ul>` або `<ol>`, до якого буде застосовано делегування подій.
- * 2. Встановлення обробника подій: Використовуючи метод addEventListener, функція має додати обробник для події `click` на весь список. Обробник повинен спрацьовувати при кліку на будь-який з елементів `<li>` у цьому списку.
- * 3. Логування кліків: Коли елемент <li> клікнуто, функція має вивести у консоль повідомлення у форматі "Item clicked: [Текст Елемента]", де "[Текст Елемента]" має бути текстом клікнутого елемента <li>. Текст елемента має бути обрізаним trim(), щоб видалити зайві пробіли на початку та в кінці.
- *
- */
-
-function createTestList() {
-  document.body.insertAdjacentHTML('beforeend', `
-    <ul id="testList">
-      <li>Item 1</li>
-      <li>Item 2</li>
-      <li>Item 3</li>
-    </ul>
-  `);
-}
-createTestList()
-
-function setupEventDelegation(selector) {
-  const list = document.getElementById('testList');
-  list.addEventListener('click', (event) => {
-    if (event.target.tagName === 'LI') {
-      const itemText = event.target.textContent;
-      console.log(`Item clicked: ${itemText}`);
+function getElements(root){
+  return {
+    track: root.querySelector('.rangeSlider__track'),
+    fill: root.querySelector('.rangeSlider__fill'),
+    thumbs: {
+      from: root.querySelector('[data-thumb="from"]'),
+      to: root.querySelector('[data-thumb="to"]'),
+    },
+    inputs: {
+      from: root.querySelector('[data-input="from"]'),
+      to: root.querySelector('[data-input="to"]'),
     }
-  });
+  }
 }
 
-setupEventDelegation('#testList')
+function render (elements, state, config){
+  const fromPercent = valueToPercent(state.from);
+  const toPercent = valueToPercent(state.to);
 
-// Експорт функції для використання та тестування
-// export { handleButtonClick, trackMousePosition, setupEventDelegation }
+  elements.thumbs.from.style.left = fromPercent + "%";
+  elements.thumbs.to.style.left = toPercent + "%";
+
+  elements.fill.style.left = fromPercent + "%";
+  elements.fill.style.width = toPercent - fromPercent + "%";
+
+  elements.inputs.from.value = state.from;
+  elements.inputs.to.value = state.to;
+
+  elements.thumbs.from.setAttribute('aria-valuenow', state.from);
+  elements.thumbs.to.setAttribute('aria-valuenow', state.to);
+  
+}
+
+function getValueFromPointer(event, track, config){
+  const rect = track.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  
+  const percent = clamp((x / rect.width) * 100, 0, 100);
+  return percentToValue(percent);
+}
+
+function getClossesThumb(state, value){
+  const distanceToFrom = Math.abs(value - state.from)
+  const distanceToTo = Math.abs(value - state.to)
+
+  return distanceToFrom <= distanceToTo ? 'from' : 'to';
+}
+
+// init
+
+function initRangeSlider(root, config, onChange){
+  const elements = getElements(root);
+  let state = createState(config);
+
+  function commit(newState){
+    state = newState;
+    render(elements, state, config);
+    if (onChange) onChange(state);
+  }
+
+  function setValue(thumb, rawValue){
+    commit(updateState(state, thumb, rawValue, config))
+  }
+
+  ['from', 'to'].forEach((thumb) => {
+    elements.thumbs[thumb].setAttribute('aria-valuemin', config.min);
+    elements.thumbs[thumb].setAttribute('aria-valuemax', config.max);
+  });
+
+  ['from', 'to'].forEach((thumb) => {
+    const thumbElen = elements.thumbs[thumb];
+    
+    thumbElen.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      thumbElen.setPointerCapture(e.pointerId);
+      thumbElen.classList.add('isActive');
+      thumbElen.focus();
+    })
+
+    thumbElen.addEventListener('pointermove', (e) => {
+      if (!thumbElen.hasPointerCapture(e.pointerId)) return;
+
+      setValue(thumb, getValueFromPointer(e, elements.track, config));
+    })
+
+    thumbElen.addEventListener('pointerup', (e) => {
+      thumbElen.releasePointerCapture(e.pointerId);
+      thumbElen.classList.remove('isActive');
+    })
+
+    thumbElen.addEventListener('keydown', (e) => {
+      let delta = 0;
+      if(e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = config.step;
+      if(e.key === 'ArrowLeft' || e.key === 'ArrowDown') delta = -config.step;
+      if(delta === 0) return;
+
+      e.preventDefault();
+      setValue(thumb, state[thumb] + delta)
+    })
+  })
+
+  elements.track.addEventListener('pointerdown', (e) => {
+    if (e.target !== elements.track && e.target !== elements.fill) return;
+
+    const value = getValueFromPointer(e, elements.track, config);
+    setValue(getClossesThumb(state, value), value);
+  });
+
+  ['from', 'to'].forEach((thumb) => {
+    const input = elements.inputs[thumb];
+    input.min = config.min;
+    input.max = config.max;
+    input.step = config.step;
+
+    input.addEventListener('change', () => {
+      const number = Number(input.value);
+      if (input.value === '' || Number.isNaN(number)){
+        render(elements, state, config);
+
+        return;
+      }
+      setValue(thumb, number);
+    })
+  })
+
+  commit(state);
+
+  return {
+    getValues: function(){
+      return { ...state }
+    },
+    setValues: function(from, to){
+      let next = createState(config);
+      next = updateState(next, 'to', to, config);
+      next = updateState(next, 'from', from, config);
+      commit(next)
+    }
+  }
+}
+
+const output = document.querySelector('#result');
+
+const priceSlider = initRangeSlider(
+  document.querySelector('#price-slider'),
+  CONFIG,
+  function (values) {
+    output.textContent = values.from + ' - ' + values.to + ' грн';
+  }
+)
